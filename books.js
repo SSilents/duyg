@@ -8,6 +8,8 @@ const form = document.querySelector("#book-form");
 const booksList = document.querySelector("#books-list");
 const booksStatus = document.querySelector("#books-status");
 const formStatus = document.querySelector("#book-form-status");
+const adminAuthButton = document.querySelector("#book-admin-auth");
+const adminStatus = document.querySelector("#book-admin-status");
 const search = document.querySelector("#book-search");
 const escapeHtml = (value) => {
   const element = document.createElement("span");
@@ -20,6 +22,11 @@ const setStatus = (element, message, isError = false) => {
   element.classList.toggle("error", isError);
 };
 
+let recommendations = [];
+let voteCounts = {};
+let userVotes = {};
+let isAdmin = false;
+
 async function ensureSession() {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw sessionError;
@@ -29,7 +36,6 @@ async function ensureSession() {
   return data.session;
 }
 
-let recommendations = [];
 function renderBooks() {
   const query = search.value.trim().toLocaleLowerCase();
   const visible = recommendations.filter((book) => [book.title, book.author, book.category, book.note, book.recommender].join(" ").toLocaleLowerCase().includes(query));
@@ -37,13 +43,22 @@ function renderBooks() {
     booksList.innerHTML = `<p class="empty-list">${query ? "No recommendations match that search." : "No recommendations yet. Add the first book to the shelf."}</p>`;
     return;
   }
-  booksList.innerHTML = visible.map((book) => `<article class="book-card">
+  booksList.innerHTML = visible.map((book) => {
+    const counts = voteCounts[book.id] ?? { up: 0, down: 0 };
+    const userVote = userVotes[book.id];
+    return `<article class="book-card">
     <p class="book-meta">${escapeHtml(book.category || "Other")} · ${formatDate(book.created_at)}</p>
     <h3>${escapeHtml(book.title)}</h3>
     <p class="book-meta">by ${escapeHtml(book.author)}</p>
     ${book.note ? `<p class="book-note">${escapeHtml(book.note)}</p>` : ""}
     <p class="book-byline">Recommended by ${escapeHtml(book.recommender || "Anonymous")}</p>
-  </article>`).join("");
+    <div class="book-votes" data-book-id="${book.id}">
+      <button class="book-vote-button" type="button" data-book-vote="1" aria-label="Thumbs up for ${escapeHtml(book.title)}" aria-pressed="${userVote === 1}">👍 <span>${counts.up}</span></button>
+      <button class="book-vote-button" type="button" data-book-vote="-1" aria-label="Thumbs down for ${escapeHtml(book.title)}" aria-pressed="${userVote === -1}">👎 <span>${counts.down}</span></button>
+      ${isAdmin ? `<button class="book-delete-button" type="button" data-delete-book="${book.id}">Delete</button>` : ""}
+    </div>
+  </article>`;
+  }).join("");
 }
 
 async function loadBooks() {
@@ -56,8 +71,56 @@ async function loadBooks() {
     return;
   }
   recommendations = data;
+  voteCounts = {};
+  userVotes = {};
+  if (data.length) {
+    const bookIds = data.map(({ id }) => id);
+    const [{ data: reactions, error: reactionsError }, { data: { session }, error: sessionError }] = await Promise.all([
+      supabase.from("book_reactions").select("book_id, user_id, vote").in("book_id", bookIds),
+      supabase.auth.getSession(),
+    ]);
+    if (reactionsError) {
+      setStatus(booksStatus, `Could not load votes: ${reactionsError.message}. Apply supabase-duyg-migration.sql.`, true);
+      return;
+    }
+    if (sessionError) {
+      setStatus(booksStatus, `Could not load your session: ${sessionError.message}`, true);
+      return;
+    }
+    reactions.forEach((reaction) => {
+      const counts = voteCounts[reaction.book_id] ?? { up: 0, down: 0 };
+      counts[reaction.vote === 1 ? "up" : "down"] += 1;
+      voteCounts[reaction.book_id] = counts;
+      if (reaction.user_id === session?.user?.id) userVotes[reaction.book_id] = reaction.vote;
+    });
+  }
   renderBooks();
   setStatus(booksStatus, `${data.length} book${data.length === 1 ? "" : "s"} on the shelf`);
+}
+
+async function loadAdminAccess() {
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) {
+    setStatus(adminStatus, `Could not check admin access: ${sessionError.message}`, true);
+    return;
+  }
+  isAdmin = false;
+  if (session) {
+    const { data: admin, error } = await supabase.from("admin_users")
+      .select("user_id")
+      .eq("user_id", session.user.id)
+      .maybeSingle();
+    if (error) {
+      setStatus(adminStatus, `Could not check admin access: ${error.message}`, true);
+      return;
+    }
+    isAdmin = Boolean(admin);
+  }
+  adminAuthButton.textContent = isAdmin ? "Sign out" : "Sign in with GitHub";
+  setStatus(adminStatus, isAdmin
+    ? "Administrator access enabled. You can remove recommendations."
+    : "Administrators can sign in to remove recommendations.");
+  renderBooks();
 }
 
 form.addEventListener("submit", async (event) => {
@@ -88,6 +151,75 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+booksList.addEventListener("click", async (event) => {
+  const voteButton = event.target.closest("[data-book-vote]");
+  const deleteButton = event.target.closest("[data-delete-book]");
+  if (!voteButton && !deleteButton) return;
+
+  if (voteButton) {
+    voteButton.disabled = true;
+    try {
+      const session = await ensureSession();
+      const { error } = await supabase.from("book_reactions").upsert({
+        book_id: voteButton.closest("[data-book-id]").dataset.bookId,
+        user_id: session.user.id,
+        vote: Number(voteButton.dataset.bookVote),
+      }, { onConflict: "book_id,user_id" });
+      if (error) throw error;
+      await loadBooks();
+    } catch (error) {
+      setStatus(booksStatus, `Could not save vote: ${error.message}`, true);
+      voteButton.disabled = false;
+    }
+    return;
+  }
+
+  if (!isAdmin || !window.confirm("Delete this book recommendation? This cannot be undone.")) return;
+  deleteButton.disabled = true;
+  try {
+    const { error } = await supabase.from("book_recommendations")
+      .delete()
+      .eq("id", deleteButton.dataset.deleteBook);
+    if (error) throw error;
+    await loadBooks();
+  } catch (error) {
+    setStatus(booksStatus, `Could not delete recommendation: ${error.message}`, true);
+    deleteButton.disabled = false;
+  }
+});
+
+adminAuthButton.addEventListener("click", async () => {
+  if (isAdmin) {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setStatus(adminStatus, `Could not sign out: ${error.message}`, true);
+      return;
+    }
+    isAdmin = false;
+    adminAuthButton.textContent = "Sign in with GitHub";
+    setStatus(adminStatus, "Signed out.");
+    renderBooks();
+    return;
+  }
+
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) {
+    setStatus(adminStatus, `Could not check sign-in status: ${sessionError.message}`, true);
+    return;
+  }
+  if (session) await supabase.auth.signOut();
+
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "github",
+    options: { redirectTo: window.location.href },
+  });
+  if (error) setStatus(adminStatus, `Could not start GitHub sign-in: ${error.message}`, true);
+});
+
 search.addEventListener("input", renderBooks);
 document.querySelector("#refresh-books").addEventListener("click", loadBooks);
+supabase.auth.onAuthStateChange(() => {
+  Promise.resolve().then(() => Promise.all([loadAdminAccess(), loadBooks()]));
+});
+await loadAdminAccess();
 loadBooks();

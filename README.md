@@ -13,9 +13,9 @@ npm run dev
 
 ## Enable community submissions and comments
 
-In the Supabase SQL Editor for the existing project, run [`supabase-duyg-migration.sql`](supabase-duyg-migration.sql). Anonymous authentication must also be enabled in Supabase Authentication settings. The migration adds motion comments and the book recommendation table with row-level security policies.
+In the Supabase SQL Editor for the existing project, run [`supabase-duyg-migration.sql`](supabase-duyg-migration.sql). Anonymous authentication must also be enabled in Supabase Authentication settings. The migration adds motion comments, book recommendations, book votes, and row-level security policies, including administrator-only book deletion.
 
-The original `motions` and `motion_reactions` tables must already exist. The browser uses the project's publishable key; it does not contain a service-role key.
+The original `motions`, `motion_reactions`, and `admin_users` tables must already exist. Book moderation uses the existing GitHub OAuth provider and `admin_users` membership list. The browser uses the project's publishable key; it does not contain a service-role key.
 
 ## Publish
 

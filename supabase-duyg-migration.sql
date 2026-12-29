@@ -33,3 +33,28 @@ create policy "Anyone can read book recommendations"
 drop policy if exists "Users can add book recommendations" on public.book_recommendations;
 create policy "Users can add book recommendations"
   on public.book_recommendations for insert to authenticated with check (auth.uid() = author_id);
+
+drop policy if exists "Admins can delete book recommendations" on public.book_recommendations;
+create policy "Admins can delete book recommendations"
+  on public.book_recommendations for delete to authenticated
+  using (exists (select 1 from public.admin_users where user_id = auth.uid()));
+
+create table if not exists public.book_reactions (
+  book_id bigint not null references public.book_recommendations(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  vote smallint not null check (vote in (-1, 1)),
+  created_at timestamptz not null default now(),
+  primary key (book_id, user_id)
+);
+
+alter table public.book_reactions enable row level security;
+drop policy if exists "Anyone can read book reactions" on public.book_reactions;
+create policy "Anyone can read book reactions"
+  on public.book_reactions for select to anon, authenticated using (true);
+drop policy if exists "Users can add their own book reactions" on public.book_reactions;
+create policy "Users can add their own book reactions"
+  on public.book_reactions for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Users can change their own book reactions" on public.book_reactions;
+create policy "Users can change their own book reactions"
+  on public.book_reactions for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);

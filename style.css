@@ -435,6 +435,41 @@ button:disabled {
   font-size: 1.1rem;
 }
 
+.book-admin-panel h2 {
+  margin-bottom: 0;
+}
+
+.book-votes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.book-vote-button {
+  margin-top: 0;
+  padding: 0.3rem 0.55rem;
+  color: var(--accent-strong);
+  background: #fff;
+}
+
+.book-vote-button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--accent-strong);
+}
+
+.book-delete-button {
+  margin: 0 0 0 auto;
+  color: #9d3030;
+  border-color: #c97979;
+  background: #fff;
+}
+
+.book-delete-button:hover:not(:disabled) {
+  color: #fff;
+  background: #9d3030;
+}
+
 .book-meta,
 .book-byline {
   color: var(--ink-muted);

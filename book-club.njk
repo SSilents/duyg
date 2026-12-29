@@ -7,6 +7,14 @@ layout: layouts/base.njk
   <p>Browse the books Durham University Young Greens members recommend, or add one to the shelf for the next conversation.</p>
 </section>
 
+<section class="admin-panel book-admin-panel" aria-labelledby="book-admin-heading">
+  <div class="section-heading">
+    <h2 id="book-admin-heading">Book moderation</h2>
+    <button id="book-admin-auth" class="secondary-button" type="button">Sign in with GitHub</button>
+  </div>
+  <p id="book-admin-status" class="status" role="status" aria-live="polite"></p>
+</section>
+
 <section class="motion-form-panel" aria-labelledby="recommend-heading">
   <h2 id="recommend-heading">Recommend a book</h2>
   <form id="book-form">
@@ -44,4 +52,4 @@ layout: layouts/base.njk
   <div id="books-list" class="book-list"></div>
 </section>
 
-<script type="module" src="{{ '/books.js' | url }}"></script>
+<script type="module" src="{{ '/books.js?v=2' | url }}"></script>
