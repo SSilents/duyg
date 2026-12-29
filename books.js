@@ -4,6 +4,7 @@ const supabase = createClient(
   "https://ygorhjelejuagliaiaza.supabase.co",
   "sb_publishable_kcwuUmWcvxR0YNxpyse5XQ_w-FspC0F",
 );
+const BOOK_PAGE_URL = "https://ssilents.github.io/duyg/book-club/";
 const form = document.querySelector("#book-form");
 const booksList = document.querySelector("#books-list");
 const booksStatus = document.querySelector("#books-status");
@@ -211,7 +212,7 @@ adminAuthButton.addEventListener("click", async () => {
 
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "github",
-    options: { redirectTo: window.location.href },
+    options: { redirectTo: BOOK_PAGE_URL },
   });
   if (error) setStatus(adminStatus, `Could not start GitHub sign-in: ${error.message}`, true);
 });

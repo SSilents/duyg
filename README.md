@@ -17,7 +17,7 @@ In the Supabase SQL Editor for the existing project, run [`supabase-duyg-migrati
 
 The original `motions`, `motion_reactions`, and `admin_users` tables must already exist. Book moderation uses the existing GitHub OAuth provider and `admin_users` membership list. The browser uses the project's publishable key; it does not contain a service-role key.
 
-In Supabase **Authentication → URL Configuration**, set the Site URL to `https://ssilents.github.io/duyg/` and add `https://ssilents.github.io/duyg/drinks-and-discussion/` to the allowed Redirect URLs. The motion admin sign-in returns to that live page.
+In Supabase **Authentication → URL Configuration**, set the Site URL to `https://ssilents.github.io/duyg/` and add both `https://ssilents.github.io/duyg/drinks-and-discussion/` and `https://ssilents.github.io/duyg/book-club/` to the allowed Redirect URLs. Admin sign-in returns to the page where it was started.
 
 ## Publish
 
