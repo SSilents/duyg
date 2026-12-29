@@ -27,6 +27,7 @@ let recommendations = [];
 let voteCounts = {};
 let userVotes = {};
 let isAdmin = false;
+let booksLoadVersion = 0;
 
 async function ensureSession() {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -63,17 +64,19 @@ function renderBooks() {
 }
 
 async function loadBooks() {
+  const loadVersion = ++booksLoadVersion;
   setStatus(booksStatus, "Loading recommendations…");
   const { data, error } = await supabase.from("book_recommendations")
     .select("id, title, author, recommender, category, note, created_at")
     .order("created_at", { ascending: false });
   if (error) {
-    setStatus(booksStatus, `Could not load recommendations: ${error.message}. Apply the database migration in supabase-duyg-migration.sql.`, true);
+    if (loadVersion === booksLoadVersion) {
+      setStatus(booksStatus, `Could not load recommendations: ${error.message}. Apply the database migration in supabase-duyg-migration.sql.`, true);
+    }
     return;
   }
-  recommendations = data;
-  voteCounts = {};
-  userVotes = {};
+  let nextVoteCounts = {};
+  let nextUserVotes = {};
   if (data.length) {
     const bookIds = data.map(({ id }) => id);
     const [{ data: reactions, error: reactionsError }, { data: { session }, error: sessionError }] = await Promise.all([
@@ -81,20 +84,28 @@ async function loadBooks() {
       supabase.auth.getSession(),
     ]);
     if (reactionsError) {
-      setStatus(booksStatus, `Could not load votes: ${reactionsError.message}. Apply supabase-duyg-migration.sql.`, true);
+      if (loadVersion === booksLoadVersion) {
+        setStatus(booksStatus, `Could not load votes: ${reactionsError.message}. Apply supabase-duyg-migration.sql.`, true);
+      }
       return;
     }
     if (sessionError) {
-      setStatus(booksStatus, `Could not load your session: ${sessionError.message}`, true);
+      if (loadVersion === booksLoadVersion) {
+        setStatus(booksStatus, `Could not load your session: ${sessionError.message}`, true);
+      }
       return;
     }
     reactions.forEach((reaction) => {
-      const counts = voteCounts[reaction.book_id] ?? { up: 0, down: 0 };
+      const counts = nextVoteCounts[reaction.book_id] ?? { up: 0, down: 0 };
       counts[reaction.vote === 1 ? "up" : "down"] += 1;
-      voteCounts[reaction.book_id] = counts;
-      if (reaction.user_id === session?.user?.id) userVotes[reaction.book_id] = reaction.vote;
+      nextVoteCounts[reaction.book_id] = counts;
+      if (reaction.user_id === session?.user?.id) nextUserVotes[reaction.book_id] = reaction.vote;
     });
   }
+  if (loadVersion !== booksLoadVersion) return;
+  recommendations = data;
+  voteCounts = nextVoteCounts;
+  userVotes = nextUserVotes;
   renderBooks();
   setStatus(booksStatus, `${data.length} book${data.length === 1 ? "" : "s"} on the shelf`);
 }
