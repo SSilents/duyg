@@ -1,0 +1,47 @@
+---
+title: Book Club
+layout: layouts/base.njk
+---
+<section class="intro-panel">
+  <h2>Book Club recommendations</h2>
+  <p>Browse the books Durham University Young Greens members recommend, or add one to the shelf for the next conversation.</p>
+</section>
+
+<section class="motion-form-panel" aria-labelledby="recommend-heading">
+  <h2 id="recommend-heading">Recommend a book</h2>
+  <form id="book-form">
+    <label for="book-title">Book title</label>
+    <input id="book-title" name="title" type="text" maxlength="160" required>
+    <label for="book-author">Author</label>
+    <input id="book-author" name="author" type="text" maxlength="120" required>
+    <label for="book-recommender">Your name <span>(optional)</span></label>
+    <input id="book-recommender" name="recommender" type="text" maxlength="80">
+    <label for="book-category">Category</label>
+    <select id="book-category" name="category">
+      <option value="Politics and society">Politics and society</option>
+      <option value="Climate and nature">Climate and nature</option>
+      <option value="Fiction">Fiction</option>
+      <option value="Poetry">Poetry</option>
+      <option value="Other">Other</option>
+    </select>
+    <label for="book-note">Why do you recommend it? <span>(optional)</span></label>
+    <textarea id="book-note" name="note" rows="3" maxlength="1500"></textarea>
+    <button type="submit">Add recommendation</button>
+    <p id="book-form-status" class="status" role="status" aria-live="polite"></p>
+  </form>
+</section>
+
+<section class="motions-panel" aria-labelledby="books-heading">
+  <div class="section-heading">
+    <h2 id="books-heading">Community recommendations</h2>
+    <div class="book-list-controls">
+      <label for="book-search">Search</label>
+      <input id="book-search" type="search" placeholder="Title, author, or category">
+      <button id="refresh-books" class="secondary-button" type="button">Refresh</button>
+    </div>
+  </div>
+  <p id="books-status" class="status" role="status" aria-live="polite">Loading recommendations...</p>
+  <div id="books-list" class="book-list"></div>
+</section>
+
+<script type="module" src="{{ '/books.js' | url }}"></script>

@@ -1,1 +1,22 @@
-[Website](ssilents.github.io/DrinksAndDiscussionMotions)
+# Durham University Young Greens
+
+A static Eleventy site with a DUYG navigation page, Drinks & Discussion motions, and a Book Club recommendation shelf. GitHub Pages routes use the `/duyg/` prefix and the site uses the existing Supabase project from the original motions site.
+
+The GitHub Pages project URL is `https://ssilents.github.io/duyg/` because the repository is named `duyg`.
+
+## Run locally
+
+```sh
+npm install
+npm run dev
+```
+
+## Enable community submissions and comments
+
+In the Supabase SQL Editor for the existing project, run [`supabase-duyg-migration.sql`](supabase-duyg-migration.sql). Anonymous authentication must also be enabled in Supabase Authentication settings. The migration adds motion comments and the book recommendation table with row-level security policies.
+
+The original `motions` and `motion_reactions` tables must already exist. The browser uses the project's publishable key; it does not contain a service-role key.
+
+## Publish
+
+Push this project to the repository's `main` branch and enable GitHub Pages with **GitHub Actions** as the build and deployment source. The workflow builds the site and publishes `_site`.

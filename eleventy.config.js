@@ -8,12 +8,14 @@ module.exports = function (eleventyConfig) {
   };
 
   eleventyConfig.ignores.add("drafts/**");
-  
+  eleventyConfig.ignores.add("README.md");
+
   eleventyConfig.on("eleventy.before", cleanOutput);
   eleventyConfig.on("eleventy.beforeWatch", cleanOutput);
 
   eleventyConfig.addPassthroughCopy("style.css");
   eleventyConfig.addPassthroughCopy("app.js");
+  eleventyConfig.addPassthroughCopy("books.js");
   eleventyConfig.addPassthroughCopy("images");
 
   eleventyConfig.addFilter("readableDate", (dateObj) => {
@@ -26,6 +28,6 @@ module.exports = function (eleventyConfig) {
 
   return {
     incrementalBuild: false,
-    pathPrefix: "/DrinksAndDiscussionMotions/",
+    pathPrefix: "/duyg/",
   };
 };

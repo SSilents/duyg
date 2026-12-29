@@ -38,6 +38,31 @@ body.site-body {
   background: linear-gradient(180deg, #edf5d9 0%, var(--bg-header) 100%);
 }
 
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.8rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
+}
+
+.site-nav a {
+  padding: 0.25rem 0.5rem;
+  color: var(--accent-strong);
+  font-size: 0.9rem;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.site-nav a:hover,
+.site-nav a:focus-visible,
+.site-nav a[aria-current="page"] {
+  background: #fffdf4;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .site-title {
   margin: 0;
   font-size: clamp(1.4rem, 4vw, 2rem);
@@ -290,6 +315,42 @@ button:disabled {
   margin-top: 0.8rem;
 }
 
+.comment-panel {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
+}
+
+.comment-panel summary {
+  color: var(--accent-strong);
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.comment-list {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+}
+
+.comment-item {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  background: #fffef8;
+}
+
+.comment-meta {
+  margin-top: 0.25rem;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+.empty-list {
+  padding: 0.7rem 0.8rem;
+  border: 1px dashed var(--border);
+  color: var(--ink-muted);
+}
+
 .admin-motion-row {
   display: flex;
   align-items: center;
@@ -298,6 +359,97 @@ button:disabled {
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--border);
   background: #fffef8;
+}
+
+.section-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.destination-panel {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #fffef8 0%, #f0f6df 100%);
+}
+
+.destination-label {
+  margin-bottom: 0.5rem;
+  color: var(--accent-strong);
+  font-size: 0.8rem;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.destination-panel h2 {
+  margin-bottom: 0.55rem;
+}
+
+.destination-link {
+  display: inline-block;
+  margin-top: 0.9rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--accent-strong);
+  color: #fff;
+  background: var(--accent-strong);
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.destination-link:hover,
+.destination-link:focus-visible {
+  background: #0d4c31;
+}
+
+.book-list-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.book-list-controls label {
+  margin: 0;
+  font-weight: normal;
+}
+
+.book-list-controls input {
+  width: 13rem;
+  margin: 0;
+}
+
+.book-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.book-card {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #fffef8 0%, #f0f6df 100%);
+}
+
+.book-card h3 {
+  margin: 0;
+  color: var(--accent-strong);
+  font-size: 1.1rem;
+}
+
+.book-meta,
+.book-byline {
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}
+
+.book-note {
+  margin-top: 0.55rem;
+  white-space: pre-wrap;
+}
+
+.empty-list {
+  padding: 0.7rem 0.8rem;
+  border: 1px dashed var(--border);
+  color: var(--ink-muted);
 }
 
 .delete-button {
@@ -340,6 +492,20 @@ button:disabled {
   }
 
   .motion-card {
+    min-width: 0;
+  }
+
+  .section-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .book-list-controls {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .book-list-controls input {
+    flex: 1;
     min-width: 0;
   }
 }

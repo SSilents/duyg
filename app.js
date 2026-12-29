@@ -87,6 +87,17 @@ async function loadMotions() {
     return;
   }
 
+  const { data: comments, error: commentsError } = await supabase
+    .from("motion_comments")
+    .select("id, motion_id, commenter, body, created_at")
+    .in("motion_id", motionIds)
+    .order("created_at", { ascending: true });
+
+  if (commentsError) {
+    setStatus(motionsStatus, `Could not load comments: ${commentsError.message}. Apply supabase-duyg-migration.sql.`, true);
+    return;
+  }
+
   const counts = reactions.reduce((result, reaction) => {
     const current = result[reaction.motion_id] ?? { up: 0, down: 0 };
     current[reaction.vote === 1 ? "up" : "down"] += 1;
@@ -95,6 +106,10 @@ async function loadMotions() {
   }, {});
   const interestCounts = interests.reduce((result, interest) => {
     result[interest.motion_id] = (result[interest.motion_id] ?? 0) + 1;
+    return result;
+  }, {});
+  const commentsByMotion = comments.reduce((result, comment) => {
+    (result[comment.motion_id] ??= []).push(comment);
     return result;
   }, {});
   const interestedMotionIds = new Set(
@@ -120,6 +135,7 @@ async function loadMotions() {
     const count = counts[item.id] ?? { up: 0, down: 0 };
     const interestCount = interestCounts[item.id] ?? 0;
     const isInterested = interestedMotionIds.has(String(item.id));
+    const motionComments = commentsByMotion[item.id] ?? [];
     return `
       <article class="motion-card">
         <h3>${escapeHtml(item.title)}</h3>
@@ -132,6 +148,25 @@ async function loadMotions() {
         <button class="interest-button${isInterested ? " is-interested" : ""}" type="button" data-interest-motion="${item.id}" aria-pressed="${isInterested}">
           ${isInterested ? "Interested in debating this" : "I'm interested in debating this"} <span>${interestCount}</span>
         </button>
+        <details class="comment-panel" data-motion-comments="${item.id}">
+          <summary>Comments (${motionComments.length})</summary>
+          <div class="comment-list">
+            ${motionComments.map((comment) => `
+              <article class="comment-item">
+                <p>${escapeHtml(comment.body)}</p>
+                <p class="comment-meta">${escapeHtml(comment.commenter || "Anonymous")} · ${formatDate(comment.created_at)}</p>
+              </article>
+            `).join("") || '<p class="empty-list">No comments yet.</p>'}
+          </div>
+          <form class="comment-form" data-comment-form="${item.id}">
+            <label for="commenter-${item.id}">Your name <span>(optional)</span></label>
+            <input id="commenter-${item.id}" name="commenter" type="text" maxlength="80">
+            <label for="comment-${item.id}">Comment</label>
+            <textarea id="comment-${item.id}" name="body" rows="3" maxlength="1200" required></textarea>
+            <button type="submit">Post comment</button>
+            <p class="status" role="status" aria-live="polite"></p>
+          </form>
+        </details>
       </article>
     `;
   }).join("");
@@ -239,6 +274,35 @@ motionForm.addEventListener("submit", async (event) => {
   } catch (error) {
     setStatus(formStatus, `Could not publish motion: ${error.message}`, true);
   } finally {
+    submitButton.disabled = false;
+  }
+});
+
+motionsList.addEventListener("submit", async (event) => {
+  const commentForm = event.target.closest("[data-comment-form]");
+  if (!commentForm) return;
+  event.preventDefault();
+  const submitButton = commentForm.querySelector("button[type=submit]");
+  const commentStatus = commentForm.querySelector(".status");
+  submitButton.disabled = true;
+  setStatus(commentStatus, "Posting comment...");
+
+  try {
+    const session = await ensureAnonymousSession();
+    const formData = new FormData(commentForm);
+    const commenter = String(formData.get("commenter") ?? "").trim();
+    const { error } = await supabase.from("motion_comments").insert({
+      motion_id: commentForm.dataset.commentForm,
+      author_id: session.user.id,
+      commenter: commenter || "Anonymous",
+      body: String(formData.get("body") ?? "").trim(),
+    });
+    if (error) throw error;
+    const motionId = commentForm.dataset.commentForm;
+    await loadMotions();
+    document.querySelector(`[data-motion-comments="${motionId}"]`).open = true;
+  } catch (error) {
+    setStatus(commentStatus, `Could not post comment: ${error.message}`, true);
     submitButton.disabled = false;
   }
 });
