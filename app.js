@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SUPABASE_URL = "https://ygorhjelejuagliaiaza.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kcwuUmWcvxR0YNxpyse5XQ_w-FspC0F";
+const MOTION_PAGE_URL = "https://ssilents.github.io/duyg/drinks-and-discussion/";
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 const motionForm = document.querySelector("#motion-form");
@@ -227,7 +228,7 @@ adminAuthButton.addEventListener("click", async () => {
 
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "github",
-    options: { redirectTo: window.location.href },
+    options: { redirectTo: MOTION_PAGE_URL },
   });
   if (error) setStatus(adminStatus, `Could not start GitHub sign-in: ${error.message}`, true);
 });
